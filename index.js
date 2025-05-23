@@ -6,11 +6,12 @@ const { uploadToCloudinary } = require('./utils/cloudinary');
 
 const run = async () => {
   const domains = await getDomains();
+  const browser = await require('puppeteer').launch();
 
   for (const domain of domains) {
     const slug = domain.replace(/\W/g, '-');
     try {
-      const { desktopPath } = await takeScreenshots(domain, slug);
+      const { desktopPath } = await takeScreenshots(domain, slug, browser);
       const desktopURL = await uploadToCloudinary(desktopPath, 'screenshots');
 
       console.log(`${domain} uploaded:\nDesktop: ${desktopURL}`);
@@ -24,6 +25,8 @@ const run = async () => {
       console.error(`Error with ${domain}:`, error.message);
     }
   }
+
+  await browser.close();
 };
 
-run();
+module.exports = { run };

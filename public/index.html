@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Screenshot Generator</title>
+</head>
+<body>
+  <h1>Screenshot Generator</h1>
+  <button id="startBtn">Start Image Generation</button>
+  <p id="status"></p>
+
+  <script>
+    const startBtn = document.getElementById('startBtn');
+    const status = document.getElementById('status');
+
+    startBtn.addEventListener('click', async () => {
+      status.textContent = 'Starting image generation...';
+      startBtn.disabled = true;
+      try {
+        const response = await fetch('/start');
+        const data = await response.json();
+        if (data.status === 'success') {
+          status.textContent = 'Image generation completed successfully.';
+        } else {
+          status.textContent = 'Error: ' + data.message;
+        }
+      } catch (error) {
+        status.textContent = 'Error: ' + error.message;
+      }
+      startBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
