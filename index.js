@@ -1,11 +1,11 @@
 require('dotenv').config();
 const fs = require('fs');
-const { getDomains, updateDomainUrls } = require('./utils/googleSheet');
+const { getDomainsWithUrls, updateDomainUrls } = require('./utils/googleSheet');
 const { takeScreenshots } = require('./utils/screenshot');
 const { uploadToCloudinary } = require('./utils/cloudinary');
 
 const run = async () => {
-  const domains = await getDomains();
+  const domains = await getDomainsWithUrls();
   const browser = await require('puppeteer').launch();
 
   for (const domain of domains) {

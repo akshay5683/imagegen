@@ -21,6 +21,26 @@ const getDomains = async () => {
   return res.data.values.flat();
 };
 
+const getDomainsWithUrls = async () => {
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: 'v4', auth: client });
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.GOOGLE_SHEET_ID,
+    range: 'Sheet1!A2:B1000',
+  });
+
+  if (!res.data.values) {
+    console.error("❌ No data found in the specified range.");
+    return [];
+  }
+
+  // Filter domains where column B (index 1) is empty or missing
+  const filtered = res.data.values.filter(row => !row[1] || row[1].trim() === '');
+
+  // Return only the domains (column A, index 0)
+  return filtered.map(row => row[0]);
+};
+
 const updateDomainUrls = async (domain, desktopUrl) => {
   const client = await auth.getClient();
   const sheets = google.sheets({ version: 'v4', auth: client });
@@ -63,4 +83,4 @@ const updateDomainUrls = async (domain, desktopUrl) => {
   console.log(`✅ Updated desktop URL for domain ${domain} in row ${actualRow}`);
 };
 
-module.exports = { getDomains, updateDomainUrls };
+module.exports = { getDomains, getDomainsWithUrls, updateDomainUrls };
