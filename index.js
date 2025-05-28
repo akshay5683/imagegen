@@ -4,6 +4,9 @@ const { getDomainsWithUrls, updateDomainUrls } = require('./utils/googleSheet');
 const { takeScreenshots } = require('./utils/screenshot');
 const { uploadToCloudinary } = require('./utils/cloudinary');
 
+// Set Puppeteer cache directory to local path
+process.env.PUPPETEER_CACHE_DIR = './.cache/puppeteer';
+
 const run = async () => {
   const domains = await getDomainsWithUrls();
   const browser = await require('puppeteer').launch();
