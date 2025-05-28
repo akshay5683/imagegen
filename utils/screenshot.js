@@ -6,7 +6,10 @@ const takeScreenshots = async (url, slug, browser = null) => {
   let closeBrowser = false;
 
   if (!localBrowser) {
-    localBrowser = await puppeteer.launch();
+    localBrowser = await puppeteer.launch({
+      executablePath: puppeteer.executablePath(),
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
     closeBrowser = true;
   }
 
