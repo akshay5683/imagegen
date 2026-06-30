@@ -18,7 +18,8 @@
       "PowerShell(Get-Job)",
       "PowerShell(Stop-Job)",
       "PowerShell(Remove-Job -Force)",
-      "PowerShell(Get-Process node -ErrorAction SilentlyContinue)"
+      "PowerShell(Get-Process node -ErrorAction SilentlyContinue)",
+      "Bash(git rev-list *)"
     ]
   }
 }
