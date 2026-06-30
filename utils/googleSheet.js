@@ -10,7 +10,7 @@ const getDomains = async () => {
   const sheets = google.sheets({ version: 'v4', auth: client });
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.GOOGLE_SHEET_ID,
-    range: 'Sheet1!A2:A1000',
+    range: 'Sheet1!A2:A',
   });
 
   if (!res.data.values) {
@@ -26,7 +26,7 @@ const getDomainsWithUrls = async () => {
   const sheets = google.sheets({ version: 'v4', auth: client });
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.GOOGLE_SHEET_ID,
-    range: 'Sheet1!A2:B1000',
+    range: 'Sheet1!A2:B',
   });
 
   if (!res.data.values) {
@@ -34,53 +34,26 @@ const getDomainsWithUrls = async () => {
     return [];
   }
 
-  // Filter domains where column B (index 1) is empty or missing
-  const filtered = res.data.values.filter(row => !row[1] || row[1].trim() === '');
-
-  // Return only the domains (column A, index 0)
-  return filtered.map(row => row[0]);
+  // Row index in the sheet starts at 2 (row 1 is the header)
+  return res.data.values
+    .map((row, i) => ({ domain: row[0], url: row[1], row: i + 2 }))
+    .filter(({ url }) => !url || url.trim() === '');
 };
 
-const updateDomainUrls = async (domain, desktopUrl) => {
+const updateDomainUrls = async (row, desktopUrl) => {
   const client = await auth.getClient();
   const sheets = google.sheets({ version: 'v4', auth: client });
 
-  // Get all domains to find the row index
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: process.env.GOOGLE_SHEET_ID,
-    range: 'Sheet1!A2:A1000',
-  });
-
-  if (!res.data.values) {
-    console.error("❌ No data found in the specified range.");
-    return;
-  }
-
-  const domains = res.data.values.flat();
-  const rowIndex = domains.findIndex(d => d === domain);
-
-  if (rowIndex === -1) {
-    console.error(`❌ Domain ${domain} not found in the sheet.`);
-    return;
-  }
-
-  // Rows start at 1, and we started at row 2, so add 2 to index to get actual row number
-  const actualRow = rowIndex + 2;
-
-  // Update column B (2) in the found row
-  const updateRange = `Sheet1!B${actualRow}`;
-  const values = [[desktopUrl]];
-
   await sheets.spreadsheets.values.update({
     spreadsheetId: process.env.GOOGLE_SHEET_ID,
-    range: updateRange,
+    range: `Sheet1!B${row}`,
     valueInputOption: 'RAW',
     requestBody: {
-      values,
+      values: [[desktopUrl]],
     },
   });
 
-  console.log(`✅ Updated desktop URL for domain ${domain} in row ${actualRow}`);
+  console.log(`✅ Updated desktop URL in row ${row}`);
 };
 
 module.exports = { getDomains, getDomainsWithUrls, updateDomainUrls };

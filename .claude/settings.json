@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"JSON.parse\\(require\\('fs'\\).readFileSync\\('./credentials.json','utf8'\\)\\); console.log\\('credentials.json is valid JSON'\\)\")",
+      "Bash(node -e ' *)",
+      "Bash(npx puppeteer *)",
+      "Bash(node -e \"require\\('./utils/jobState'\\); require\\('./index.js'\\); console.log\\('modules load OK'\\)\")",
+      "Bash(node -e \"require\\('./server.js'\\); console.log\\('server loads OK'\\)\")",
+      "Bash(curl -s http://localhost:3000/status)",
+      "Bash(kill %1)",
+      "Bash(wait)",
+      "Bash(echo \"EXIT_CODE=$?\")",
+      "Bash(tasklist)",
+      "Bash(netstat -ano)",
+      "Bash(taskkill //PID 24020 //F)",
+      "PowerShell(cd \"c:\\\\Akshay\\\\timepass\\\\New folder\\\\Screenshot_makers\"; $job = Start-Job -ScriptBlock { Set-Location $using:PWD; node server.js }; Start-Sleep -Seconds 4; $job.State; Receive-Job $job -Keep; Stop-Job $job; Remove-Job $job -Force)",
+      "PowerShell(cd \"c:\\\\Akshay\\\\timepass\\\\New folder\\\\Screenshot_makers\"; $job = Start-Job -ScriptBlock { Set-Location $using:PWD; node server.js }; Start-Sleep -Seconds 5; $job.State; Receive-Job $job -Keep)",
+      "PowerShell(Get-Job)",
+      "PowerShell(Stop-Job)",
+      "PowerShell(Remove-Job -Force)",
+      "PowerShell(Get-Process node -ErrorAction SilentlyContinue)"
+    ]
+  }
+}

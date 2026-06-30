@@ -1,35 +1,44 @@
 require('dotenv').config();
-const fs = require('fs');
+const pLimit = require('p-limit');
 const { getDomainsWithUrls, updateDomainUrls } = require('./utils/googleSheet');
 const { takeScreenshots } = require('./utils/screenshot');
-const { uploadToCloudinary } = require('./utils/cloudinary');
+const { uploadToR2 } = require('./utils/r2');
+const jobState = require('./utils/jobState');
 
 // Set Puppeteer cache directory to local path
 process.env.PUPPETEER_CACHE_DIR = './.cache/puppeteer';
 
-const run = async () => {
-  const domains = await getDomainsWithUrls();
-  const browser = await require('puppeteer').launch();
+const CONCURRENCY = 5;
 
-  for (const domain of domains) {
+const run = async () => {
+  const entries = await getDomainsWithUrls();
+  jobState.reset(entries.length);
+
+  const browser = await require('puppeteer').launch();
+  const limit = pLimit(CONCURRENCY);
+
+  await Promise.all(entries.map(({ domain, row }) => limit(async () => {
+    await jobState.waitIfPaused();
     const slug = domain.replace(/\W/g, '-');
     try {
-      const { desktopPath } = await takeScreenshots(domain, slug, browser);
-      const desktopURL = await uploadToCloudinary(desktopPath, 'screenshots');
+      const { desktopBuffer } = await takeScreenshots(domain, slug, browser);
+      const desktopURL = await uploadToR2(desktopBuffer, `screenshots/${slug}-desktop.png`);
 
       console.log(`${domain} uploaded:\nDesktop: ${desktopURL}`);
 
       try {
-        await updateDomainUrls(domain, desktopURL);
+        await updateDomainUrls(row, desktopURL);
       } catch (updateError) {
-        console.error(`Failed to update desktop URL for ${domain}:`, updateError.message);
+        jobState.logError(domain, `Sheet update failed: ${updateError.message}`);
       }
+      jobState.recordSuccess(domain, desktopURL);
     } catch (error) {
-      console.error(`Error with ${domain}:`, error.message);
+      jobState.recordFailure(domain, error.message);
     }
-  }
+  })));
 
   await browser.close();
+  jobState.finish();
 };
 
 module.exports = { run };

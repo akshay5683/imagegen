@@ -1,5 +1,4 @@
 const puppeteer = require('puppeteer');
-const fs = require('fs');
 
 const takeScreenshots = async (url, slug, browser = null) => {
   let localBrowser = browser;
@@ -18,8 +17,7 @@ const takeScreenshots = async (url, slug, browser = null) => {
   await page.setViewport({ width: 1280, height: 800 });
   const formattedUrl = url.startsWith('http') ? url : `https://${url}`;
   await page.goto(formattedUrl, { waitUntil: 'networkidle2' });
-  const desktopPath = `./screenshots/${slug}-desktop.png`;
-  await page.screenshot({ path: desktopPath });
+  const desktopBuffer = await page.screenshot();
 
   await page.close();
 
@@ -27,7 +25,7 @@ const takeScreenshots = async (url, slug, browser = null) => {
     await localBrowser.close();
   }
 
-  return { desktopPath };
+  return { desktopBuffer };
 };
 
 module.exports = { takeScreenshots };

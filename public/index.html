@@ -4,32 +4,352 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Screenshot Generator</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+      background: #060a07;
+      color: #33ff66;
+      font-family: 'Consolas', 'Courier New', monospace;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #matrixRain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .terminal {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 760px;
+      background: rgba(10,15,10,0.88);
+      border: 1px solid #1f3d24;
+      border-radius: 8px;
+      box-shadow: 0 0 30px rgba(0,255,102,0.12), inset 0 0 80px rgba(0,255,102,0.03);
+      overflow: hidden;
+      backdrop-filter: blur(2px);
+    }
+
+    .terminal-header {
+      background: #0d130e;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #1f3d24;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+    .title { margin-left: 8px; color: #5d8a68; font-size: 13px; letter-spacing: 0.5px; }
+
+    .terminal-body { padding: 28px; }
+
+    h1 {
+      margin: 0 0 24px;
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: #33ff66;
+      text-shadow: 0 0 10px rgba(51,255,102,0.6);
+    }
+    h1::before { content: "> "; color: #5d8a68; }
+
+    .controls { display: flex; gap: 10px; margin-bottom: 20px; }
+
+    button {
+      background: transparent;
+      border: 1px solid #33ff66;
+      color: #33ff66;
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 1px;
+      padding: 9px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover:not(:disabled) {
+      background: rgba(51,255,102,0.1);
+      box-shadow: 0 0 14px rgba(51,255,102,0.5);
+    }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    #pauseBtn, #resumeBtn { border-color: #ffbd2e; color: #ffbd2e; }
+    #pauseBtn:hover:not(:disabled), #resumeBtn:hover:not(:disabled) {
+      background: rgba(255,189,46,0.1);
+      box-shadow: 0 0 14px rgba(255,189,46,0.5);
+    }
+
+    .hidden { display: none !important; }
+
+    #status { margin: 0 0 18px; color: #33ff66; }
+    .cursor { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .progress-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .progress-track {
+      flex: 1;
+      height: 18px;
+      background: #060a06;
+      border: 1px solid #1f3d24;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1aff66, #66ffaa);
+      box-shadow: 0 0 12px rgba(51,255,102,0.7);
+      transition: width 0.3s ease;
+    }
+    #progressPct { width: 46px; text-align: right; color: #33ff66; font-size: 13px; }
+
+    #progressText { margin: 0 0 24px; color: #5d8a68; font-size: 13px; }
+
+    .log-label {
+      color: #ff5566;
+      letter-spacing: 1px;
+      font-size: 13px;
+      margin: 20px 0 10px;
+    }
+    .log-label.success { color: #33ff66; margin-top: 0; }
+
+    #errors, #results {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    #errors li {
+      color: #ff8080;
+      border-left: 2px solid #ff5566;
+      background: rgba(255,85,102,0.06);
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    #errors:empty::after {
+      content: "no errors logged_";
+      color: #3d5c44;
+      font-size: 13px;
+    }
+    #results li {
+      color: #66ffaa;
+      border-left: 2px solid #33ff66;
+      background: rgba(51,255,102,0.05);
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #results li a { color: #66ffaa; text-decoration: underline; }
+    #results:empty::after {
+      content: "no links yet_";
+      color: #3d5c44;
+      font-size: 13px;
+    }
+  </style>
 </head>
 <body>
-  <h1>Screenshot Generator</h1>
-  <button id="startBtn">Start Image Generation</button>
-  <p id="status"></p>
+  <canvas id="matrixRain"></canvas>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="title">root@screenshot-gen:~</span>
+    </div>
+
+    <div class="terminal-body">
+      <h1>SCREENSHOT_GENERATOR</h1>
+
+      <div class="controls">
+        <button id="startBtn">[ START ]</button>
+        <button id="pauseBtn" class="hidden">[ PAUSE ]</button>
+        <button id="resumeBtn" class="hidden">[ RESUME ]</button>
+      </div>
+
+      <p id="status"></p>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressBar"></div>
+        </div>
+        <span id="progressPct">0%</span>
+      </div>
+      <p id="progressText"></p>
+
+      <p class="log-label success">[ LINKS ]</p>
+      <ul id="results"></ul>
+
+      <p class="log-label">[ ERROR LOG ]</p>
+      <ul id="errors"></ul>
+    </div>
+  </div>
 
   <script>
+    (function () {
+      const canvas = document.getElementById('matrixRain');
+      const ctx = canvas.getContext('2d');
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+      const fontSize = 16;
+      let columns, drops;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        columns = Math.floor(canvas.width / fontSize);
+        drops = new Array(columns).fill(0).map(() => Math.random() * -100);
+      }
+
+      function draw() {
+        ctx.fillStyle = 'rgba(6,10,7,0.12)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.font = fontSize + 'px monospace';
+        for (let i = 0; i < columns; i++) {
+          const char = chars[Math.floor(Math.random() * chars.length)];
+          const y = drops[i] * fontSize;
+          ctx.fillStyle = 'rgba(180,255,200,0.9)';
+          ctx.fillText(char, i * fontSize, y);
+          ctx.fillStyle = 'rgba(51,255,102,0.55)';
+          ctx.fillText(char, i * fontSize, y + fontSize);
+
+          if (y > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      setInterval(draw, 50);
+    })();
+
     const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resumeBtn = document.getElementById('resumeBtn');
     const status = document.getElementById('status');
+    const progressBar = document.getElementById('progressBar');
+    const progressPct = document.getElementById('progressPct');
+    const progressText = document.getElementById('progressText');
+    const errorsList = document.getElementById('errors');
+    const resultsList = document.getElementById('results');
+
+    let pollTimer = null;
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(poll, 1000);
+    }
+
+    function stopPolling() {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    function setStatusLine(text) {
+      status.innerHTML = '&gt; ' + text + '<span class="cursor">_</span>';
+    }
+
+    function renderState(state) {
+      const pct = state.total ? Math.round((state.processed / state.total) * 100) : 0;
+      progressBar.style.width = pct + '%';
+      progressPct.textContent = pct + '%';
+      progressText.textContent =
+        `${state.processed} / ${state.total} processed ` +
+        `(${state.succeeded} succeeded, ${state.failed} failed)`;
+
+      errorsList.innerHTML = '';
+      state.errors.forEach((e) => {
+        const li = document.createElement('li');
+        li.textContent = `[ERROR] ${e.domain}: ${e.message}`;
+        errorsList.appendChild(li);
+      });
+
+      resultsList.innerHTML = '';
+      state.results.slice().reverse().forEach((r) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = r.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = r.url;
+        li.textContent = `${r.domain} -> `;
+        li.appendChild(a);
+        resultsList.appendChild(li);
+      });
+
+      startBtn.disabled = state.status === 'running' || state.status === 'paused';
+      pauseBtn.classList.toggle('hidden', state.status !== 'running');
+      resumeBtn.classList.toggle('hidden', state.status !== 'paused');
+
+      if (state.status === 'running') setStatusLine('running...');
+      else if (state.status === 'paused') setStatusLine('paused. press resume to continue');
+      else if (state.status === 'done') setStatusLine('job complete');
+      else setStatusLine('awaiting input');
+
+      if (state.status === 'running' || state.status === 'paused') {
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    }
+
+    async function poll() {
+      try {
+        const response = await fetch('/status');
+        const state = await response.json();
+        renderState(state);
+      } catch (error) {
+        setStatusLine('error: ' + error.message);
+      }
+    }
 
     startBtn.addEventListener('click', async () => {
-      status.textContent = 'Starting image generation...';
       startBtn.disabled = true;
       try {
         const response = await fetch('/start');
         const data = await response.json();
-        if (data.status === 'success') {
-          status.textContent = 'Image generation completed successfully.';
-        } else {
-          status.textContent = 'Error: ' + data.message;
+        await poll();
+        if (data.status === 'error') {
+          setStatusLine('error: ' + data.message);
         }
       } catch (error) {
-        status.textContent = 'Error: ' + error.message;
+        setStatusLine('error: ' + error.message);
+        startBtn.disabled = false;
       }
-      startBtn.disabled = false;
     });
+
+    pauseBtn.addEventListener('click', async () => {
+      await fetch('/pause', { method: 'POST' });
+      poll();
+    });
+
+    resumeBtn.addEventListener('click', async () => {
+      await fetch('/resume', { method: 'POST' });
+      poll();
+    });
+
+    poll();
   </script>
 </body>
 </html>
